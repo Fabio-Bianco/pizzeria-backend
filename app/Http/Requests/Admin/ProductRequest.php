@@ -46,7 +46,7 @@ class ProductRequest extends FormRequest
             if ($category->section !== MenuSection::Beverages) {
                 foreach (['format', 'abv'] as $field) {
                     if ($this->filled($field)) {
-                        $validator->errors()->add($field, 'The field is allowed only for beverages.');
+                        $validator->errors()->add($field, __('messages.beverage_fields'));
                     }
                 }
             }
@@ -57,7 +57,7 @@ class ProductRequest extends FormRequest
                 ->exists();
 
             if ($category->is_white && $hasTomato) {
-                $validator->errors()->add('ingredient_ids', 'A white pizza cannot contain tomato.');
+                $validator->errors()->add('ingredient_ids', __('messages.white_pizza_tomato'));
             }
         }];
     }

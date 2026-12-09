@@ -33,7 +33,7 @@ class CategoryRequest extends FormRequest
             }
 
             if ($this->boolean('is_white') && $category->products()->whereRelation('ingredients', 'is_tomato', true)->exists()) {
-                $validator->errors()->add('is_white', 'The category has products containing tomato.');
+                $validator->errors()->add('is_white', __('messages.category_has_tomato_products'));
             }
 
             $hasBeverageFields = $category->products()
@@ -41,7 +41,7 @@ class CategoryRequest extends FormRequest
                 ->exists();
 
             if ($this->input('section') !== MenuSection::Beverages->value && $hasBeverageFields) {
-                $validator->errors()->add('section', 'The category has products with beverage-only fields.');
+                $validator->errors()->add('section', __('messages.category_has_beverage_products'));
             }
         }];
     }

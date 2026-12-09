@@ -37,7 +37,7 @@ class IngredientRequest extends FormRequest
                 ->exists();
 
             if ($usedOnWhitePizza) {
-                $validator->errors()->add('is_tomato', 'The ingredient is used by products in a white category.');
+                $validator->errors()->add('is_tomato', __('messages.ingredient_used_by_white_products'));
             }
         }];
     }
