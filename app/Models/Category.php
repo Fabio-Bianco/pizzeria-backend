@@ -2,29 +2,40 @@
 
 namespace App\Models;
 
+use App\Enums\MenuSection;
+use Database\Factories\CategoryFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Str;
 
+/**
+ * @property MenuSection $section
+ */
 class Category extends Model
 {
+    /** @use HasFactory<CategoryFactory> */
     use HasFactory;
 
-    protected $fillable = ['name', 'slug', 'description', 'is_white'];
+    protected $fillable = ['section', 'name', 'is_white', 'position'];
 
-    /**
-     * ═══════════════════════════════════════════════════════════
-     * RELAZIONI ELOQUENT
-     * ═══════════════════════════════════════════════════════════
-     */
-
-    /**
-     * Relazione One-to-Many: Una categoria ha molte pizze
-     * Laravel cerca automaticamente 'category_id' nella tabella pizzas
-     * Restituisce una Collection di oggetti Pizza
-     */
-    public function pizzas(): HasMany
+    protected static function booted(): void
     {
-        return $this->hasMany(Pizza::class);
+        static::saving(fn (Category $category) => $category->slug = Str::slug($category->name));
+    }
+
+    protected function casts(): array
+    {
+        return [
+            'section' => MenuSection::class,
+            'is_white' => 'boolean',
+            'position' => 'integer',
+        ];
+    }
+
+    /** @return HasMany<Product, $this> */
+    public function products(): HasMany
+    {
+        return $this->hasMany(Product::class);
     }
 }

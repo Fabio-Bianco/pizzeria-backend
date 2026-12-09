@@ -1,85 +1,81 @@
-# 📚 PROGETTO PIZZERIA - STUDENTE JUNIOR
+# Pizzeria backend
 
-## 🎯 Panoramica
-Questo è un backoffice Laravel semplificato per la gestione di una pizzeria, 
-progettato specificamente per studenti junior.
+API-only Laravel 12 backend for the pizzeria menu and its admin area. The React SPA lives in `pizzeria-frontend`.
 
-## ✅ Caratteristiche per principianti
+## Requirements
 
-### 🏗️ Architettura
-- **Laravel 11** con struttura standard
-- **Controller vanilla** senza trait complessi  
-- **Route semplici** facilmente comprensibili
-- **Blade templates** con logica chiara
+- PHP 8.2 – 8.4 (pinned in `composer.json`). PHP 8.5+ emits framework deprecations, and on PHP 8.6 the session handlers trigger a warning that Laravel turns into a 500 at login.
+- Composer
+- SQLite (default) or any database supported by Laravel
 
-### 📁 Controller principali
-- `CategoryController` - Gestione categorie (80 righe)
-- `AllergenController` - Gestione allergeni (70 righe)  
-- `BeverageController` - Gestione bevande (60 righe)
-- `DessertController` - Gestione dolci (90 righe)
-- `DashboardController` - Dashboard con statistiche (40 righe)
+## Setup
 
-### 🗄️ Database
-- **MySQL** con migrazioni semplici
-- **Seeders** per dati di esempio
-- **Factory** per test data
+```bash
+composer install
+cp .env.example .env
+php artisan key:generate
+touch database/database.sqlite
+php artisan migrate:fresh --seed
+php artisan storage:link
+php artisan serve --port=8000
+```
 
-### 🎨 Frontend
-- **Bootstrap 5** per UI responsive
-- **Alpine.js** per comportamenti leggeri
-- **Choices.js** per select migliorate
-- **CSS minimo** e comprensibile
+## Environment
 
-## 🚀 Come iniziare
+| Variable | Purpose |
+|---|---|
+| `APP_URL` | Base URL used to build `image_url` (`http://localhost:8000` in dev) |
+| `SANCTUM_STATEFUL_DOMAINS` | SPA origins allowed to use cookie auth (`localhost:5173,127.0.0.1:5173` in dev) |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Admin user created by the seeder. If either is empty the admin is not seeded |
 
-1. **Installa dipendenze**:
-   ```bash
-   composer install
-   npm install
-   ```
+## Production
 
-2. **Configura database**:
-   ```bash
-   cp .env.example .env
-   php artisan key:generate
-   php artisan migrate --seed
-   ```
+Serve the built SPA from the same origin as the API: a reverse proxy serves `pizzeria-frontend/dist` and forwards `/api` and `/sanctum` to Laravel. Same-origin requests keep the session cookie same-site, so CORS is not needed and `config/cors.php` keeps `supports_credentials` false.
 
-3. **Compila assets**:
-   ```bash
-   npm run build
-   # oppure per sviluppo:
-   npm run dev
-   ```
+`.env` for that setup:
 
-4. **Avvia server**:
-   ```bash
-   php artisan serve
-   ```
+```
+APP_URL=https://your-domain
+SESSION_DOMAIN=null
+SESSION_SECURE_COOKIE=true
+SANCTUM_STATEFUL_DOMAINS=your-domain
+```
 
-## 📖 Cosa studiare
+`APP_URL` must be the public origin: it builds `image_url` through `Storage::url`.
 
-### Per principianti:
-- Studia i **Controller** per capire il pattern MVC
-- Esamina le **Route** in `routes/web.php`
-- Guarda i **Migration** per il database design
-- Prova a modificare i **Blade templates**
+For a different-origin setup, set `supports_credentials => true` in `config/cors.php`, `SESSION_DOMAIN=.your-domain`, `SESSION_SAME_SITE=none`, and add the SPA origin to `SANCTUM_STATEFUL_DOMAINS`.
 
-### Funzionalità implementate:
-- ✅ CRUD completo per tutte le entità
-- ✅ Validazione dei form
-- ✅ Upload immagini
-- ✅ Relazioni database
-- ✅ Autenticazione utenti
-- ✅ Dashboard con statistiche
+## Commands
 
-## 🛠️ Prossimi passi per apprendere
+```bash
+./vendor/bin/pest                 # tests (in-memory SQLite)
+./vendor/bin/phpstan analyse      # Larastan, level 8
+./vendor/bin/pint --test          # code style
+```
 
-1. **Aggiungi validazioni** personalizzate
-2. **Crea nuove relazioni** tra modelli  
-3. **Implementa filtri** nelle liste
-4. **Aggiungi API endpoints** semplici
-5. **Migliora l'interfaccia** con più Bootstrap
+## Domain
 
----
-*Progetto semplificato per scopi educativi - ogni file è commentato per facilitare l'apprendimento*
+- `categories` belong to a section (`pizzas`, `appetizers`, `desserts`, `beverages`, enum `App\Enums\MenuSection`).
+- `products` belong to a category. Prices are integer cents. `format` and `abv` are allowed only for beverages.
+- `ingredients` carry allergens. Products also have manual allergens. The final allergen list is the union of both (`Product::allergenList()`).
+- A white category (`is_white`) cannot contain ingredients flagged `is_tomato`.
+- `allergens` are the EU-14, seeded and read-only.
+- Deleting a category or ingredient that is in use returns 409.
+
+## API
+
+All routes are under `/api/v1` and return JSON (`{data: ...}` for resources, `{message, errors?}` for errors).
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/menu` | Public. Sections, categories, products and allergens in one call |
+| POST | `/auth/login` | Sanctum SPA login. Call `GET /sanctum/csrf-cookie` first. Throttled to 5/min |
+| POST | `/auth/logout` | 204 |
+| GET | `/auth/me` | Current user or 401 |
+| GET, POST, GET/PUT/DELETE `{id}` | `/admin/categories` | Admin only |
+| GET, POST, GET/PUT/DELETE `{id}` | `/admin/ingredients` | Admin only |
+| GET | `/admin/allergens` | Admin only |
+| GET, POST, GET/PUT/DELETE `{id}` | `/admin/products` | Admin only. Index filters: `section`, `category_id`, `search`, `page` |
+| POST, DELETE | `/admin/products/{id}/image` | Admin only. Multipart `image`: jpg/png/webp, max 2 MB |
+
+Error codes: 401 unauthenticated, 403 not admin, 404 not found, 409 conflict or resource in use, 419 missing CSRF token, 422 validation, 429 throttled.
