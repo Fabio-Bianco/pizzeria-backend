@@ -2,56 +2,34 @@
 
 namespace App\Models;
 
+use Database\Factories\IngredientFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Support\Str;
 
 class Ingredient extends Model
 {
+    /** @use HasFactory<IngredientFactory> */
     use HasFactory;
 
-    protected $fillable = ['name', 'slug', 'is_tomato'];
+    protected $fillable = ['name', 'is_tomato'];
 
-    /**
-     * ═══════════════════════════════════════════════════════════
-     * RELAZIONI ELOQUENT - Many-to-Many
-     * ═══════════════════════════════════════════════════════════
-     */
-
-    /**
-     * Relazione Many-to-Many: Un ingrediente è in molte pizze
-     * Usa tabella pivot 'ingredient_pizza'
-     */
-    public function pizzas(): BelongsToMany
+    protected static function booted(): void
     {
-        return $this->belongsToMany(Pizza::class)->withTimestamps();
+        static::saving(fn (Ingredient $ingredient) => $ingredient->slug = Str::slug($ingredient->name));
     }
 
-    /**
-     * Relazione Many-to-Many: Un ingrediente è in molti antipasti
-     * Usa tabella pivot 'appetizer_ingredient'
-     */
-    public function appetizers(): BelongsToMany
+    protected function casts(): array
     {
-        return $this->belongsToMany(Appetizer::class)->withTimestamps();
+        return [
+            'is_tomato' => 'boolean',
+        ];
     }
 
-    /**
-     * Relazione Many-to-Many: Un ingrediente è in molti dessert
-     * Usa tabella pivot 'dessert_ingredient'
-     */
-    public function desserts(): BelongsToMany
-    {
-        return $this->belongsToMany(Dessert::class)->withTimestamps();
-    }
-
-    /**
-     * Relazione Many-to-Many: Un ingrediente contiene molti allergeni
-     * Usa tabella pivot 'allergen_ingredient' (CORE del sistema)
-     * Questa è la relazione chiave per il calcolo automatico allergeni
-     */
+    /** @return BelongsToMany<Allergen, $this> */
     public function allergens(): BelongsToMany
     {
-        return $this->belongsToMany(Allergen::class)->withTimestamps();
+        return $this->belongsToMany(Allergen::class);
     }
 }

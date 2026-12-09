@@ -1,11 +1,8 @@
 <?php
+
 return [
     'paths' => [
         'api/*',
-        'img/*',
-        'img/appetizers/*',
-        'img/dessert/*',
-        'img/beverages/*',
         'sanctum/csrf-cookie',
     ],
     'allowed_methods' => ['*'],

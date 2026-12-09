@@ -12,9 +12,6 @@
 /.vscode
 /.zed
 /auth.json
-/node_modules
-/public/build
-/public/hot
 /public/storage
 /storage/*.key
 /storage/pail
@@ -23,22 +20,3 @@ Homestead.json
 Homestead.yaml
 Thumbs.db
 note.txt
-
-// settings.json
-"files.watcherExclude": {
-  "**/node_modules": true,
-  "**/dist": true,
-  "**/build": true
-},
-"files.exclude": {
-  "**/.git": true,
-  "**/node_modules": true,
-  "**/dist": true
-}
-
-# VSCode config personali
-.vscode/
-extensions.json
-launch.json
-settings.json
-tasks.json
